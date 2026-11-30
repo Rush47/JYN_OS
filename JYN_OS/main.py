@@ -187,6 +187,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="status, cockpit, chat, providers, test-keys",
     )
 
+    daemon_p = subparsers.add_parser(
+        "daemon",
+        help="Omega_OS v8.0 Continuous Self-Healing, Testing & Optimization Daemon (status, once, start)",
+    )
+    daemon_p.add_argument(
+        "daemon_args",
+        nargs="*",
+        default=[],
+        help="status, once, start",
+    )
+
+    integrations_p = subparsers.add_parser(
+        "integrations",
+        help="Pełna Orkiestracja Wszystkich Dostępnych Integracji przez AI (Universal Omni-Integration Orchestrator — 5 warstw)",
+    )
+    integrations_p.add_argument(
+        "integrations_args",
+        nargs="*",
+        default=[],
+        help="Opcjonalny kontekst / zapytanie do pełnej orkiestracji",
+    )
+
+    integracje_p = subparsers.add_parser(
+        "integracje",
+        help="Alias do integrations — Pełna Orkiestracja Wszystkich Dostępnych Integracji przez AI",
+    )
+    integracje_p.add_argument("integrations_args", nargs="*", default=[])
+
+    omni_p = subparsers.add_parser(
+        "omni",
+        help="Alias do integrations — Universal Omni-Integration Orchestrator",
+    )
+    omni_p.add_argument("integrations_args", nargs="*", default=[])
+
     reset_p = subparsers.add_parser("reset", help="Przywrócenie ustawień fabrycznych (Factory Reset)")
     reset_p.add_argument("--force", "-f", action="store_true", help="Wykonanie resetu bez pytania o potwierdzenie")
 
@@ -202,7 +236,8 @@ KNOWN_SUBCOMMANDS = {
     "chroma", "vision", "image", "kernel", "support",
     "svl364", "fleet", "outposts", "contract", "truth", "github",
     "solar", "citadel", "alliance", "sojusz", "sync",
-    "duplex", "proactive", "engines", "omega",
+    "duplex", "proactive", "engines", "omega", "daemon",
+    "integrations", "integracje", "omni",
     "reset", "factory-reset", "purge-buffer", "clean",
     "-h", "--help", "-t", "--target", "-k", "--key",
 }
@@ -402,6 +437,16 @@ def main() -> int:
     if args.command == "omega":
         om_args = " ".join(getattr(args, "omega_args", []) or []).strip()
         shell.do_omega(om_args or "status")
+        return 0
+
+    if args.command == "daemon":
+        dm_args = " ".join(getattr(args, "daemon_args", []) or []).strip()
+        shell.do_daemon(dm_args or "status")
+        return 0
+
+    if args.command in ("integrations", "integracje", "omni"):
+        in_args = " ".join(getattr(args, "integrations_args", []) or []).strip()
+        shell.do_integrations(in_args)
         return 0
 
     if args.command in ("reset", "factory-reset"):
