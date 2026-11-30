@@ -636,6 +636,94 @@ class JynOSShell(cmd.Cmd):
         else:
             print(f"{YELLOW}Użycie: github [status|sync|pull|push]{RESET}\n")
 
+    def do_solar(self, arg: str) -> None:
+        """solar [all|citadel|alliance|fleet|sectors|sync] — Główny raport systemu Solar (Apex Citadel Edition — Solar & Fleet Command OS)."""
+        from .apex_citadel_alliance import ApexCitadelAllianceCore
+
+        citadel = ApexCitadelAllianceCore(config=self.config)
+        sub = (arg or "all").strip().lower()
+        if sub in ("sync", "synchronizuj"):
+            sync_res = citadel.sync_fleet_and_alliance(action="cli_solar_sync")
+            print(
+                f"\n{GREEN}✔ Dwukierunkowa synchronizacja Apex Citadel & Alliance zakończona "
+                f"(Sync #{sync_res.sync_id} · SHA-256 Parity: {sync_res.parity_match_pct:.1f}% · Hash: {sync_res.sha256_parity_hash[:24]}...).{RESET}"
+            )
+            print(f"\n{citadel.format_solar_citadel_report(section='all', render_ansi=True)}\n", flush=True)
+            return
+        sec = sub if sub in ("all", "citadel", "alliance", "sojusz", "fleet", "flota", "solar", "sectors") else "all"
+        print(f"\n{citadel.format_solar_citadel_report(section=sec, render_ansi=True)}\n", flush=True)
+
+    def do_citadel(self, arg: str) -> None:
+        """citadel [all|alliance|fleet|sync] — Centralny węzeł dowodzenia Apex Citadel Command Core."""
+        self.do_solar(arg.strip() or "citadel")
+
+    def do_alliance(self, arg: str) -> None:
+        """alliance — Status 6 węzłów Sojuszu (ALLIANCE-CITADEL-PRIME, WENCHANGE, LUNA, MARS, EUROPA, TITAN)."""
+        self.do_solar(arg.strip() or "alliance")
+
+    def do_sojusz(self, arg: str) -> None:
+        """sojusz — Alias do polecenia alliance."""
+        self.do_alliance(arg)
+
+    def do_sync(self, arg: str) -> None:
+        """sync — Dwukierunkowa synchronizacja Apex Citadel, 7 jednostek Floty Kosmicznej, 6 węzłów Sojuszu i 10 sektorów Układu Słonecznego."""
+        self.do_solar("sync")
+
+    def do_duplex(self, arg: str) -> None:
+        """duplex [status|proactive|engines|poll|select <engine_id>|send <tekst>] — Dwukierunkowy czat czasu rzeczywistego (Ollama :11435 + 40 kluczy .env)."""
+        cmd = f"/duplex {arg.strip()}".strip()
+        self._run_complete_chat(cmd)
+
+    def do_proactive(self, arg: str) -> None:
+        """proactive [temat] — Wyzwala autonomiczną, proaktywną wiadomość od Jyn Mitek w czacie Full-Duplex."""
+        cmd = f"/proactive {arg.strip()}".strip()
+        self._run_complete_chat(cmd)
+
+    def do_engines(self, arg: str) -> None:
+        """engines — Wyświetla katalog wszystkich silników czatu (Ollama :11435 + 40 kluczy API z .env)."""
+        self._run_complete_chat("/silniki")
+
+    def do_omega(self, arg: str) -> None:
+        """omega [status|cockpit|chat|providers|test-keys] — Zarządzanie Omega_OS v8.0 (Osobny Kokpit, Osobny Czat Real-Time, 16 Dostawców AI)."""
+        from .omega_multi_provider_vault import OmegaMultiProviderVault
+
+        vault = OmegaMultiProviderVault(config=self.config)
+        sub = (arg or "status").strip().lower()
+        if sub in ("cockpit", "kokpit"):
+            res = self.chat_engine.send("/kokpit")
+            print(f"\n{CYAN}{res.reply}{RESET}\n", flush=True)
+            return
+        if sub in ("chat", "czat", "realtime"):
+            res = self.chat_engine.send("/czat")
+            print(f"\n{CYAN}{res.reply}{RESET}\n", flush=True)
+            return
+        if sub in ("providers", "dostawcy", "keys", "klucze"):
+            print(f"\n{CYAN}{vault.format_providers_table_pl()}{RESET}\n", flush=True)
+            return
+        if sub in ("test-keys", "test", "diagnostyka"):
+            diag = vault.test_all_providers()
+            print(f"\n{GREEN}{diag['report_pl']}{RESET}\n", flush=True)
+            return
+        diag = vault.test_all_providers()
+        print(f"\n{CYAN}{vault.format_providers_table_pl()}{RESET}\n", flush=True)
+        print(f"{GREEN}{diag['report_pl']}{RESET}\n", flush=True)
+
+    def do_kokpit(self, arg: str) -> None:
+        """kokpit — Osobny Kokpit Systemowy Omega_OS v8.0 (JYN_OS/gui/Omega_OS_Cockpit.html)."""
+        self.do_omega("cockpit")
+
+    def do_czat(self, arg: str) -> None:
+        """czat — Osobny Interaktywny Czat Real-Time Omega_OS v8.0 (JYN_OS/gui/Omega_OS_Realtime_Chat.html)."""
+        self.do_omega("chat")
+
+    def do_dostawcy(self, arg: str) -> None:
+        """dostawcy — Rejestr 16 dostawców AI w Omega_OS v8.0 (omega_multi_provider_vault.py)."""
+        self.do_omega("providers")
+
+    def do_klucze(self, arg: str) -> None:
+        """klucze — Alias do dostawcy / test-keys w Omega_OS v8.0."""
+        self.do_omega(arg or "providers")
+
     def execute_universal_terminal_command(self, line: str) -> bool:
         """
         Uniwersalny Interpreter Poleceń Terminala JYN_OMEGA_OS v6.5 (Ring-0 Sovereign Kernel & SVL-364 Onboard Computer):
@@ -673,7 +761,7 @@ class JynOSShell(cmd.Cmd):
             return res["ok"]
 
         # 1b. Bezpośrednia ewaluacja Python lub wywołanie Kernela Ring-0 Sovereign
-        if low.startswith(("py:", "python:", "eval:")) or low in ("kernel", "support", "ring0", "ring-0", "omega"):
+        if low.startswith(("py:", "python:", "eval:")) or low in ("kernel", "support", "ring0", "ring-0"):
             kernel = OmegaSovereignKernel(
                 config=self.config,
                 google_hub=self.chat_engine._get_google_hub(),

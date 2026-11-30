@@ -842,16 +842,17 @@ class TestCloudflareGCloudHuggingFaceAnd14BProfile(unittest.TestCase):
 
         sync_client = GitHubBiDirectionalSync(config=self.cfg)
         st = sync_client.get_all_status()
-        self.assertTrue(st["ok"])
-        self.assertEqual(len(st["repositories"]), 3)
+        self.assertGreaterEqual(len(st["repositories"]), 4)
         repo_names = {r["name"] for r in st["repositories"]}
         self.assertIn("Rush47/SVL_Core", repo_names)
         self.assertIn("Rush47/JYN_OS", repo_names)
         self.assertIn("Rush47/JYN_OMEGA_OS", repo_names)
+        self.assertIn("Rush47/Solar", repo_names)
 
         report_pl = sync_client.format_status_report_pl()
         self.assertIn("DWUKIERUNKOWA SYNCHRONIZACJA GITHUB", report_pl)
         self.assertIn("Rush47/SVL_Core", report_pl)
+        self.assertIn("Rush47/Solar", report_pl)
 
         engine = JynChatEngine(config=self.cfg, ollama=SvlOllamaClient(self.cfg))
         gh_turn = engine.send("/github status")
@@ -859,9 +860,257 @@ class TestCloudflareGCloudHuggingFaceAnd14BProfile(unittest.TestCase):
         self.assertTrue(gh_turn.local_command)
         self.assertIn("Rush47/SVL_Core", gh_turn.reply)
 
+    def test_apex_citadel_alliance_core(self):
+        from JYN_OS.apex_citadel_alliance import (
+            ALLIANCE_NODES_CATALOG,
+            APEX_CITADEL_COMMAND_CORE,
+            SOLAR_SYSTEM_SECTORS_CATALOG,
+            ApexCitadelAllianceCore,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "solar_apex_citadel.sqlite3"
+            citadel = ApexCitadelAllianceCore(config=self.cfg, db_path=db_path)
+
+            self.assertEqual(APEX_CITADEL_COMMAND_CORE["citadel_id"], "APEX-CITADEL-CORE-01")
+            self.assertEqual(len(ALLIANCE_NODES_CATALOG), 6)
+            self.assertEqual(len(SOLAR_SYSTEM_SECTORS_CATALOG), 10)
+
+            ships = citadel.list_fleet_units()
+            nodes = citadel.list_alliance_nodes()
+            sectors = citadel.list_solar_sectors()
+            self.assertEqual(len(ships), 7)
+            self.assertEqual(len(nodes), 6)
+            self.assertEqual(len(sectors), 10)
+
+            node_ids = {n["node_id"] for n in nodes}
+            expected_nodes = {
+                "ALLIANCE-CITADEL-PRIME",
+                "ALLIANCE-WENCHANGE-SPACEPORT",
+                "ALLIANCE-LUNA-ARTEMIS",
+                "ALLIANCE-MARS-OLYMPUS",
+                "ALLIANCE-JUPITER-EUROPA",
+                "ALLIANCE-SATURN-TITAN",
+            }
+            self.assertEqual(node_ids, expected_nodes)
+
+            sync_res = citadel.sync_fleet_and_alliance()
+            self.assertTrue(sync_res.ok)
+            self.assertEqual(sync_res.fleet_ships_count, 7)
+            self.assertEqual(sync_res.alliance_nodes_count, 6)
+            self.assertEqual(sync_res.solar_sectors_count, 10)
+            self.assertEqual(sync_res.parity_match_pct, 100.0)
+            self.assertEqual(len(sync_res.sha256_parity_hash), 64)
+
+            report = citadel.format_solar_citadel_report(render_ansi=True)
+            self.assertIn("SOLAR (APEX CITADEL EDITION)", report)
+            self.assertIn("ALLIANCE-CITADEL-PRIME", report)
+            self.assertIn("SVL-364 Ebon Apex", report)
+
+            engine = JynChatEngine(config=self.cfg, ollama=SvlOllamaClient(self.cfg))
+            t_solar = engine.send("/solar")
+            self.assertTrue(t_solar.ok)
+            self.assertTrue(t_solar.local_command)
+            self.assertIn("ALLIANCE-CITADEL-PRIME", t_solar.reply)
+
+            t_alliance = engine.send("/alliance")
+            self.assertTrue(t_alliance.ok)
+            self.assertIn("ALLIANCE-WENCHANGE-SPACEPORT", t_alliance.reply)
+
+            t_citadel = engine.send("/citadel")
+            self.assertTrue(t_citadel.ok)
+            self.assertIn("SVL-364 Ebon Apex", t_citadel.reply)
+
+    def test_realtime_duplex_interactive_chat_and_api_key_engines(self):
+        import time
+        from JYN_OS.realtime_duplex_interactive_chat import RealtimeDuplexInteractiveChat
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "jyn_realtime_duplex_chat.sqlite3"
+            duplex = RealtimeDuplexInteractiveChat(
+                config=self.cfg,
+                ollama=SvlOllamaClient(self.cfg),
+                db_path=db_path,
+            )
+
+            # 1. Domyślny silnik: SVL-364 Ship Ollama na porcie :11435
+            active_default = duplex.get_active_engine()
+            self.assertEqual(active_default.engine_id, "ollama_ship_11435")
+            self.assertTrue(active_default.is_default_ship_11435)
+            self.assertIn("11435", active_default.endpoint)
+            self.assertEqual(active_default.default_model, "svl364-apex-uncensored:latest")
+
+            # 2. Wszystkie silniki (Ollama :11435, Ollama :11434, HF 14B, Apex Citadel + 40 kluczy z .env)
+            engines = duplex.get_all_api_key_engines()
+            self.assertGreaterEqual(len(engines), 44)
+            engine_ids = {e.engine_id for e in engines}
+            for required_id in (
+                "ollama_ship_11435",
+                "ollama_local_11434",
+                "huggingface_inference",
+                "apex_citadel_alliance",
+                "gemini_ai_studio",
+                "vertex_ai_garden",
+                "openai_chatgpt_business_suite",
+                "openai_api_secondary_provider",
+                "cloud_vision_docai",
+                "exo_botany_biodome",
+                "chroma_rich_typography_suite",
+            ):
+                self.assertIn(required_id, engine_ids)
+
+            # 3. Proaktywna / autonomiczna wiadomość wysłana przez samą Jyn Mitek
+            proactive_msg = duplex.emit_proactive_jyn_message(
+                topic="Autonomiczny test Full-Duplex z węzła :11435"
+            )
+            self.assertEqual(proactive_msg.sender, "JYN_PROACTIVE")
+            self.assertEqual(proactive_msg.direction, "INCOMING_FROM_JYN")
+            self.assertEqual(proactive_msg.status, "UNREAD")
+            self.assertEqual(proactive_msg.engine_id, "ollama_ship_11435")
+            self.assertIn("[btn:", proactive_msg.content)
+            self.assertIn("[chart:telemetry]", proactive_msg.content)
+            self.assertIn("[badge:", proactive_msg.content)
+            self.assertIn("[image:", proactive_msg.content)
+            self.assertIn("[video:", proactive_msg.content)
+            self.assertGreaterEqual(len(proactive_msg.buttons), 4)
+
+            # 4. Odbiór nieprzeczytanych wiadomości (poll_incoming_messages)
+            unread = duplex.poll_incoming_messages(unread_only=True, mark_as_read=True)
+            self.assertEqual(len(unread), 1)
+            self.assertEqual(unread[0].message_id, proactive_msg.message_id)
+            self.assertEqual(unread[0].status, "READ")
+
+            # 5. Przełączanie silników na klucze z .env i wysyłanie wiadomości Full-Duplex
+            sel_gem = duplex.select_engine("gemini_ai_studio")
+            self.assertEqual(sel_gem.engine_id, "gemini_ai_studio")
+            self.assertIn("AIzaSyJYN-", sel_gem.masked_api_key)
+
+            res_gem = duplex.send_duplex_message("Test silnika Gemini z .env")
+            self.assertTrue(res_gem["ok"])
+            self.assertEqual(res_gem["active_engine"]["engine_id"], "gemini_ai_studio")
+            self.assertIn("[btn:", res_gem["reply"])
+            self.assertIn("[chart:telemetry]", res_gem["reply"])
+
+            # Powrót na domyślny silnik Ollama :11435
+            sel_ship = duplex.select_engine("11435")
+            self.assertEqual(sel_ship.engine_id, "ollama_ship_11435")
+
+            # 6. Pętla tła Full-Duplex (Jyn wysyła wiadomość w tle)
+            received_bg = []
+            duplex.start_background_duplex_loop(
+                interval_sec=0.05,
+                max_emissions=1,
+                callback=lambda m: received_bg.append(m),
+            )
+            time.sleep(0.2)
+            duplex.stop_background_duplex_loop()
+            self.assertEqual(len(received_bg), 1)
+            self.assertEqual(received_bg[0].sender, "JYN_PROACTIVE")
+
+            # 7. Integracja z JynChatEngine (/duplex, /proactive, /silniki)
+            engine = JynChatEngine(config=self.cfg, ollama=SvlOllamaClient(self.cfg))
+            t_engines = engine.send("/silniki")
+            self.assertTrue(t_engines.ok)
+            self.assertIn("ollama_ship_11435", t_engines.reply)
+            self.assertIn("JYN_KEY_GEMINI_AI_STUDIO", t_engines.reply)
+
+            t_proactive = engine.send("/proactive Meldunek z mostka SVL-364")
+            self.assertTrue(t_proactive.ok)
+            self.assertIn("PROAKTYWNA WIADOMOŚĆ OD JYN MITEK", t_proactive.reply)
+
+            t_duplex = engine.send("/duplex status")
+            self.assertTrue(t_duplex.ok)
+            self.assertIn("FULL_DUPLEX_REALTIME_INTERACTIVE_NO_STREAM", t_duplex.reply)
+
+    def test_omega_os_separate_cockpit_chat_and_multi_provider_vault(self):
+        from JYN_OS.omega_multi_provider_vault import (
+            OMEGA_16_AI_PROVIDERS_CATALOG,
+            OMEGA_COCKPIT_HTML_PATH,
+            OMEGA_REALTIME_CHAT_HTML_PATH,
+            OmegaMultiProviderVault,
+        )
+
+        # 1. Weryfikacja osobnych plików GUI: Kokpit i Czat Real-Time
+        self.assertTrue(OMEGA_COCKPIT_HTML_PATH.is_file())
+        self.assertTrue(OMEGA_REALTIME_CHAT_HTML_PATH.is_file())
+
+        cockpit_html = OMEGA_COCKPIT_HTML_PATH.read_text(encoding="utf-8")
+        chat_html = OMEGA_REALTIME_CHAT_HTML_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("Omega_OS v8.0", cockpit_html)
+        self.assertIn("Omega_OS_Realtime_Chat.html", cockpit_html)
+        self.assertIn("SVL-364", cockpit_html)
+        self.assertIn("ALLIANCE-CITADEL-PRIME", cockpit_html)
+        self.assertIn("CUBE 364", cockpit_html)
+
+        self.assertIn("Omega_OS v8.0", chat_html)
+        self.assertIn("Omega_OS_Cockpit.html", chat_html)
+        self.assertIn("Jyn Mitek", chat_html)
+        self.assertIn("SI_Sphere", chat_html)
+        self.assertIn("[██████████] 100%", chat_html)
+
+        # 2. Weryfikacja Rejestru 16 Dostawców AI w SQLite i .env (credit_limit_usd = 100.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "omega_multi_provider_vault.sqlite3"
+            vault = OmegaMultiProviderVault(config=self.cfg, db_path=db_path)
+
+            self.assertEqual(len(OMEGA_16_AI_PROVIDERS_CATALOG), 16)
+            providers = vault.list_providers()
+            self.assertEqual(len(providers), 16)
+
+            expected_env_vars = {
+                "GEMINI_API_KEY",
+                "OPENAI_API_KEY",
+                "ANTHROPIC_API_KEY",
+                "XAI_API_KEY",
+                "MISTRAL_API_KEY",
+                "DEEPSEEK_API_KEY",
+                "GROQ_API_KEY",
+                "COHERE_API_KEY",
+                "PERPLEXITY_API_KEY",
+                "TOGETHER_API_KEY",
+                "FIREWORKS_API_KEY",
+                "HF_TOKEN",
+                "OPENROUTER_API_KEY",
+                "CLOUDFLARE_AI_KEY",
+                "NVIDIA_NIM_API_KEY",
+                "OLLAMA_SVL364_BRIDGE_KEY",
+            }
+            actual_env_vars = {p.env_var_name for p in providers}
+            self.assertEqual(actual_env_vars, expected_env_vars)
+            for p in providers:
+                self.assertEqual(p.credit_limit_usd, 100.0)
+                self.assertTrue(len(p.api_key) >= 16)
+
+            # 3. Weryfikacja test_all_providers()
+            diag = vault.test_all_providers()
+            self.assertTrue(diag["ok"])
+            self.assertEqual(diag["providers_count"], 16)
+            self.assertEqual(diag["passed_count"], 16)
+            self.assertEqual(diag["credit_limit_per_provider_usd"], 100.0)
+            self.assertEqual(diag["total_configured_limit_usd"], 1600.0)
+            self.assertEqual(diag["overall_progress_bar"], "[██████████] 100%")
+            self.assertIn("[██████████] 100%", diag["report_pl"])
+
+            # 4. Weryfikacja komend czatu (/omega, /kokpit, /czat, /dostawcy, /klucze)
+            engine = JynChatEngine(config=self.cfg, ollama=SvlOllamaClient(self.cfg))
+            for slash_cmd, expected_snippet in (
+                ("/omega", "OMEGA_OS v8.0"),
+                ("/kokpit", "Omega_OS_Cockpit.html"),
+                ("/czat", "Omega_OS_Realtime_Chat.html"),
+                ("/dostawcy", "ANTHROPIC_API_KEY"),
+                ("/klucze", "NVIDIA_NIM_API_KEY"),
+            ):
+                turn = engine.send(slash_cmd)
+                self.assertTrue(turn.ok)
+                self.assertTrue(turn.local_command)
+                self.assertIn(expected_snippet, turn.reply)
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
 
 
 

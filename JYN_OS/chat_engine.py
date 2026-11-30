@@ -255,7 +255,71 @@ class JynChatEngine:
                 local_command=True,
             )
 
-        if cmd in ("/kernel", "/support", "/omega", "/sre", "/pso"):
+        if cmd in ("/omega", "/kokpit", "/cockpit", "/czat", "/chat-gui", "/dostawcy", "/klucze"):
+            from .omega_multi_provider_vault import OmegaMultiProviderVault
+
+            vault = OmegaMultiProviderVault(config=self.config)
+            sub = arg.lower().strip()
+            if cmd in ("/kokpit", "/cockpit") or sub in ("cockpit", "kokpit"):
+                gui = vault.get_gui_paths_status()
+                return ChatTurnResult(
+                    ok=True,
+                    reply=(
+                        f"🛰️ [OMEGA_OS v8.0 — OSOBNY KOKPIT SYSTEMOWY]\n"
+                        f"• Plik GUI Kokpitu : {gui['cockpit_path']} [{'ONLINE' if gui['cockpit_exists'] else 'BRAK'}]\n"
+                        f"• Osobny Czat GUI  : {gui['realtime_chat_path']}\n"
+                        f"• Zawartość        : Mapa Układu Słonecznego (10 sektorów), Flota 7 statków (SVL-364), "
+                        f"6 węzłów Sojuszu (Apex Citadel), Telemetria Kernela Ring-0, Terminal Pokładowy, "
+                        f"Kodek W. Głockiego (CUBE 364) oraz Zarządca Kluczy 16 Dostawców AI.\n\n"
+                        f"{vault.format_providers_table_pl()}"
+                    ),
+                    model="omega-os-v8.0-cockpit",
+                    endpoint="omega_multi_provider_vault",
+                    local_command=True,
+                )
+            if cmd in ("/czat", "/chat-gui") or sub in ("chat", "czat", "realtime"):
+                gui = vault.get_gui_paths_status()
+                return ChatTurnResult(
+                    ok=True,
+                    reply=(
+                        f"💬 [OMEGA_OS v8.0 — OSOBNY INTERAKTYWNY CZAT REAL-TIME]\n"
+                        f"• Plik GUI Czatu   : {gui['realtime_chat_path']} [{'ONLINE' if gui['realtime_chat_exists'] else 'BRAK'}]\n"
+                        f"• Osobny Kokpit GUI: {gui['cockpit_path']}\n"
+                        f"• Funkcje Real-Time: Żywy timer SSE, proaktywne wiadomości od Jyn Mitek i SI_Sphere, "
+                        f"animowane paski postępu ([██████████] 100% + czas w ms), klikalne przyciski, "
+                        f"przełącznik 16 dostawców AI, podgląd wideo/obrazów i KPI gauges."
+                    ),
+                    model="omega-os-v8.0-realtime-chat",
+                    endpoint="omega_multi_provider_vault",
+                    local_command=True,
+                )
+            if cmd in ("/dostawcy", "/klucze") or sub in ("providers", "dostawcy", "keys", "klucze"):
+                return ChatTurnResult(
+                    ok=True,
+                    reply=vault.format_providers_table_pl(),
+                    model="omega-os-v8.0-vault",
+                    endpoint="omega_multi_provider_vault",
+                    local_command=True,
+                )
+            if sub in ("test-keys", "test", "diagnostyka"):
+                diag = vault.test_all_providers()
+                return ChatTurnResult(
+                    ok=diag["ok"],
+                    reply=diag["report_pl"],
+                    model="omega-os-v8.0-diagnostics",
+                    endpoint="omega_multi_provider_vault",
+                    local_command=True,
+                )
+            diag = vault.test_all_providers()
+            return ChatTurnResult(
+                ok=diag["ok"],
+                reply=f"{vault.format_providers_table_pl()}\n\n{diag['report_pl']}",
+                model="omega-os-v8.0-core",
+                endpoint="omega_multi_provider_vault",
+                local_command=True,
+            )
+
+        if cmd in ("/kernel", "/support", "/sre", "/pso"):
             from .omega_kernel import OmegaSovereignKernel
 
             kernel = OmegaSovereignKernel(
@@ -711,7 +775,141 @@ class JynChatEngine:
                 local_command=True,
             )
 
+        if cmd in ("/solar", "/citadel", "/alliance", "/sojusz", "/cytadela", "/sync"):
+            from .apex_citadel_alliance import ApexCitadelAllianceCore
+
+            citadel = ApexCitadelAllianceCore(config=self.config)
+            sub = arg.lower().strip()
+            if cmd in ("/alliance", "/sojusz") and not sub:
+                sub = "alliance"
+            elif cmd in ("/citadel", "/cytadela") and not sub:
+                sub = "citadel"
+            elif cmd == "/sync" or sub in ("sync", "synchronizuj"):
+                sync_res = citadel.sync_fleet_and_alliance(action="chat_slash_sync")
+                rep = citadel.format_solar_citadel_report(section="all", render_ansi=False)
+                return ChatTurnResult(
+                    ok=sync_res.ok,
+                    reply=f"Dwukierunkowa synchronizacja Apex Citadel & Alliance zakończona (Sync #{sync_res.sync_id} · SHA-256 Parity: {sync_res.parity_match_pct:.1f}%).\n\n{rep}",
+                    model="solar-apex-citadel-v7.0",
+                    endpoint="apex_citadel_alliance_engine",
+                    local_command=True,
+                )
+            section = sub if sub in ("all", "citadel", "alliance", "sojusz", "fleet", "flota", "solar", "sectors") else "all"
+            return ChatTurnResult(
+                ok=True,
+                reply=citadel.format_solar_citadel_report(section=section, render_ansi=False),
+                model="solar-apex-citadel-v7.0",
+                endpoint="apex_citadel_alliance_engine",
+                local_command=True,
+            )
+
+        if cmd in ("/silniki", "/engines"):
+            duplex = self._get_duplex_chat()
+            return ChatTurnResult(
+                ok=True,
+                reply=duplex.format_engines_catalog_pl(),
+                model=duplex.get_active_engine().default_model,
+                endpoint=duplex.get_active_engine().endpoint,
+                local_command=True,
+            )
+
+        if cmd in ("/proactive", "/napisz", "/autonomiczna"):
+            duplex = self._get_duplex_chat()
+            msg = duplex.emit_proactive_jyn_message(
+                topic=arg or "Autonomiczny meldunek Jyn Mitek Full-Duplex (SVL-364 :11435)"
+            )
+            return ChatTurnResult(
+                ok=True,
+                reply=(
+                    f"🔔 [PROAKTYWNA WIADOMOŚĆ OD JYN MITEK #{msg.message_id} · Silnik: {msg.engine_id} · Model: {msg.model}]\n"
+                    f"{msg.content}"
+                ),
+                model=msg.model,
+                endpoint=msg.endpoint,
+                local_command=True,
+            )
+
+        if cmd == "/duplex":
+            duplex = self._get_duplex_chat()
+            parts_d = arg.split(maxsplit=1) if arg else []
+            sub_d = parts_d[0].lower() if parts_d else "status"
+            rest_d = parts_d[1].strip() if len(parts_d) > 1 else ""
+
+            if sub_d in ("engines", "silniki", "keys", "klucze"):
+                return ChatTurnResult(
+                    ok=True,
+                    reply=duplex.format_engines_catalog_pl(),
+                    model=duplex.get_active_engine().default_model,
+                    endpoint=duplex.get_active_engine().endpoint,
+                    local_command=True,
+                )
+            if sub_d in ("proactive", "napisz", "emit"):
+                msg = duplex.emit_proactive_jyn_message(
+                    topic=rest_d or "Autonomiczny meldunek Jyn Mitek Full-Duplex (SVL-364 :11435)"
+                )
+                return ChatTurnResult(
+                    ok=True,
+                    reply=(
+                        f"🔔 [PROAKTYWNA WIADOMOŚĆ OD JYN MITEK #{msg.message_id} · Silnik: {msg.engine_id} · Model: {msg.model}]\n"
+                        f"{msg.content}"
+                    ),
+                    model=msg.model,
+                    endpoint=msg.endpoint,
+                    local_command=True,
+                )
+            if sub_d in ("poll", "inbox", "odbierz"):
+                msgs = duplex.poll_incoming_messages(unread_only=False, mark_as_read=True, limit=10)
+                lines = [f"=== KOLEJKA WIADOMOŚCI FULL-DUPLEX (ostatnie {len(msgs)}) ==="]
+                for m in msgs:
+                    lines.append(f"[#{m.message_id} · {m.sender} · {m.status} · {m.engine_id} · {m.model}]: {m.content}")
+                return ChatTurnResult(
+                    ok=True,
+                    reply="\n\n".join(lines),
+                    model=duplex.get_active_engine().default_model,
+                    endpoint=duplex.get_active_engine().endpoint,
+                    local_command=True,
+                )
+            if sub_d in ("select", "engine", "use", "wybierz"):
+                eng = duplex.select_engine(rest_d or "ollama_ship_11435")
+                return ChatTurnResult(
+                    ok=True,
+                    reply=(
+                        f"✔ Przełączono aktywny silnik czatu Full-Duplex na: {eng.engine_id} ({eng.name})\n"
+                        f"• Endpoint: {eng.endpoint} | Model: {eng.default_model} | Klucz (.env): {eng.env_var_name}={eng.masked_api_key}"
+                    ),
+                    model=eng.default_model,
+                    endpoint=eng.endpoint,
+                    local_command=True,
+                )
+            if sub_d in ("send", "wyslij", "wyślij", "chat"):
+                d_res = duplex.send_duplex_message(rest_d or "Zamelduj status Full-Duplex SVL-364")
+                return ChatTurnResult(
+                    ok=True,
+                    reply=d_res["reply"],
+                    model=d_res["model"],
+                    endpoint=d_res["endpoint"],
+                    local_command=True,
+                )
+            return ChatTurnResult(
+                ok=True,
+                reply=duplex.format_duplex_status_pl(),
+                model=duplex.get_active_engine().default_model,
+                endpoint=duplex.get_active_engine().endpoint,
+                local_command=True,
+            )
+
         return None
+
+    def _get_duplex_chat(self) -> Any:
+        if getattr(self, "_duplex_chat_instance", None) is None:
+            from .realtime_duplex_interactive_chat import RealtimeDuplexInteractiveChat
+
+            self._duplex_chat_instance = RealtimeDuplexInteractiveChat(
+                config=self.config,
+                ollama=self.ollama,
+                google_hub=self._get_google_hub(),
+            )
+        return self._duplex_chat_instance
 
     def get_ai_channels(self) -> List[Dict[str, Any]]:
         """Zwraca 40 aktywnych kanałów modułowych widocznych dla Jyn Mitek na czacie."""
@@ -824,7 +1022,7 @@ class JynChatEngine:
             oa_mode = "codex" if "codex" in low else ("chatgpt_work" if "work" in low else ("openai_api" if "api" in low else "chatgpt"))
             oa_r = hub.invoke_openai_business_service(mode=oa_mode, prompt=prompt)
             invoked.append({"service_id": oa_r.service_id, "operation": oa_r.operation, "output": oa_r.output, "data": oa_r.data})
-        if any(k in low for k in ("układu słonecznego", "ukladu slonecznego", "układ słoneczny", "uklad sloneczny", "solar system")):
+        if any(k in low for k in ("układu słonecznego", "ukladu slonecznego", "układ słoneczny", "uklad sloneczny", "solar system", "citadel", "cytadel", "sojusz", "alliance")):
             sol_r = hub.generate_solar_system_telemetry_report(prompt)
             invoked.append({"service_id": sol_r.service_id, "operation": sol_r.operation, "output": sol_r.output, "data": sol_r.data})
         if any(k in low for k in ("wirtualn", "maszyn", "vm", "gce", "compute engine")) and not any(m["service_id"] == "google_compute_engine_vm_supervisor" for m in invoked):
