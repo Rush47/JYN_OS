@@ -951,6 +951,50 @@ class JynOSShell(cmd.Cmd):
             return
         print(f"\n{CYAN}{hub.format_polish_summary()}{RESET}\n")
 
+    def do_aria(self, arg: str) -> None:
+        """aria [prompt lub akcja] — Bezpośrednie polecenie dla subagenta Aria (GUI click, SQLite, py:, sql:, omega1:)."""
+        from .aria_autonomous_agent import AriaAutonomousAgent
+
+        aria = AriaAutonomousAgent(config=self.config)
+        prompt = (arg or "").strip() or "Podaj pełny raport żywych baz danych Omega_OS v9.0 i mostka omega_1"
+        if prompt.startswith(("nav:", "ship:", "mission:", "toggle:", "provider:", "omega1:", "ai:")) and " " not in prompt:
+            res = aria.execute_ui_or_system_action(prompt, actor="Aria")
+            print(f"\n{GREEN}✦ [Aria Action]{RESET} {res.get('summary')}\n", flush=True)
+            return
+        turn = aria.handle_chat_turn(prompt, agent_id="Aria")
+        print(f"\n{CYAN}{(turn.get('assistant_message') or {}).get('content', '')}{RESET}\n", flush=True)
+
+    def do_omega1(self, arg: str) -> None:
+        """omega1 [status|sync|exec <cmd>|mcp <tool>] — Hybrydowy mostek SSH + MCP statku omega_1."""
+        from .omega1_hybrid_bridge import Omega1HybridBridge
+
+        bridge = Omega1HybridBridge(config=self.config)
+        raw = (arg or "status").strip()
+        if raw in ("status", "info"):
+            print(f"\n{CYAN}{bridge.format_bridge_status_pl()}{RESET}\n", flush=True)
+            return
+        if raw == "sync":
+            st = bridge.sync_ship_telemetry()
+            print(f"\n{GREEN}✔ Zsynchronizowano telemetrię statku omega_1:{RESET}\n{json.dumps(st, ensure_ascii=False, indent=2)}\n", flush=True)
+            return
+        cmd = raw[5:].strip() if raw.startswith("exec ") else raw
+        res = bridge.execute_hybrid_command(cmd)
+        print(f"\n{GREEN}[omega_1 · {res.get('transport', 'hybrid')}]{RESET}\n{res.get('stdout') or res.get('output') or json.dumps(res, ensure_ascii=False, indent=2)}\n", flush=True)
+
+    def do_live(self, arg: str) -> None:
+        """live [port] — Uruchamia serwer czasu rzeczywistego Omega_OS v9.0 HTTP + SSE + MCP (:8765)."""
+        from .omega_live_server import run_server
+
+        port = int(arg.strip()) if (arg and arg.strip().isdigit()) else int(os.environ.get("OMEGA_LIVE_SERVER_PORT", "8765"))
+        run_server(host="0.0.0.0", port=port)
+
+    def do_consult(self, arg: str) -> None:
+        """consult — Wyświetla raport konsultacji Aetheria Zenith Guild (Kepler-442b) i audyt ergonomii 7 modułów."""
+        from .exo_ux_consultation import ExoUXConsultationService
+
+        svc = ExoUXConsultationService(config=self.config)
+        print(f"\n{CYAN}{svc.format_report_pl()}{RESET}\n", flush=True)
+
     def emptyline(self) -> bool:
         """Nie powtarzaj ostatniego polecenia po wciśnięciu Enter."""
         return False

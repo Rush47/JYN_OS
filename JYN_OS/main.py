@@ -221,6 +221,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     omni_p.add_argument("integrations_args", nargs="*", default=[])
 
+    aria_p = subparsers.add_parser(
+        "aria",
+        help="Subagent Aria — pełne sterowanie systemem Omega_OS, klikanie GUI, bazy SQLite i komendy uniwersalne",
+    )
+    aria_p.add_argument("aria_args", nargs="*", default=[])
+
+    omega1_p = subparsers.add_parser(
+        "omega1",
+        help="Hybrydowy mostek SSH + MCP statku omega_1 (status, sync, mcp, exec <komenda>)",
+    )
+    omega1_p.add_argument("omega1_args", nargs="*", default=[])
+
+    live_p = subparsers.add_parser(
+        "live",
+        help="Serwer czasu rzeczywistego Omega_OS v9.0 HTTP + SSE + MCP (:8765)",
+    )
+    live_p.add_argument("live_args", nargs="*", default=[])
+
+    consult_p = subparsers.add_parser(
+        "consult",
+        help="Raport konsultacji ergonomicznej Aetheria Zenith Guild (Kepler-442b) i wdrożonego układu modułów",
+    )
+    consult_p.add_argument("consult_args", nargs="*", default=[])
+
     reset_p = subparsers.add_parser("reset", help="Przywrócenie ustawień fabrycznych (Factory Reset)")
     reset_p.add_argument("--force", "-f", action="store_true", help="Wykonanie resetu bez pytania o potwierdzenie")
 
@@ -238,6 +262,7 @@ KNOWN_SUBCOMMANDS = {
     "solar", "citadel", "alliance", "sojusz", "sync",
     "duplex", "proactive", "engines", "omega", "daemon",
     "integrations", "integracje", "omni",
+    "aria", "omega1", "omega_1", "live", "consult",
     "reset", "factory-reset", "purge-buffer", "clean",
     "-h", "--help", "-t", "--target", "-k", "--key",
 }
@@ -447,6 +472,25 @@ def main() -> int:
     if args.command in ("integrations", "integracje", "omni"):
         in_args = " ".join(getattr(args, "integrations_args", []) or []).strip()
         shell.do_integrations(in_args)
+        return 0
+
+    if args.command == "aria":
+        ar_args = " ".join(getattr(args, "aria_args", []) or []).strip()
+        shell.do_aria(ar_args)
+        return 0
+
+    if args.command in ("omega1", "omega_1"):
+        o1_args = " ".join(getattr(args, "omega1_args", []) or []).strip()
+        shell.do_omega1(o1_args or "status")
+        return 0
+
+    if args.command == "live":
+        lv_args = " ".join(getattr(args, "live_args", []) or []).strip()
+        shell.do_live(lv_args)
+        return 0
+
+    if args.command == "consult":
+        shell.do_consult("")
         return 0
 
     if args.command in ("reset", "factory-reset"):

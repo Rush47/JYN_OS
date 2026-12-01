@@ -1216,9 +1216,78 @@ class TestCloudflareGCloudHuggingFaceAnd14BProfile(unittest.TestCase):
             self.assertIn("16/16 AKTYWNYCH", omni_turn.reply)
             self.assertIn("40/40 AKTYWNE", omni_turn.reply)
 
+    def test_omega_db_engine_and_aria_ai_click_mutations(self):
+        from JYN_OS.aria_autonomous_agent import AriaAutonomousAgent
+        from JYN_OS.omega_db_engine import OmegaDatabaseEngine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = OmegaDatabaseEngine(config=self.cfg, root_dir=root)
+            events = []
+            aria = AriaAutonomousAgent(
+                db_engine=db,
+                config=self.cfg,
+                event_broadcaster=lambda ev, data: events.append((ev, data)),
+            )
+
+            snap = db.get_full_realtime_snapshot()
+            self.assertTrue(snap["ok"])
+            self.assertGreaterEqual(len(snap["fleet"]), 1)
+            self.assertEqual(snap["fleet"][0]["ship_id"], "OMEGA-1")
+
+            act = aria.execute_ui_or_system_action("ship:boost:OMEGA-1", {"delta_mw": 300.0}, actor="Aria")
+            self.assertTrue(act["ok"])
+            self.assertEqual(act["ship"]["reactor_power_mw"], 5150.0)
+            self.assertTrue(any(ev == "ai_click" for ev, _ in events))
+
+            py_res = aria.execute_universal_command("py: 364 * 2")
+            self.assertTrue(py_res["ok"])
+            self.assertEqual(py_res["output"], "728")
+
+            turn = aria.handle_chat_turn("kliknij flotę i wzmocnij OMEGA-1", agent_id="Aria")
+            self.assertTrue(turn["ok"])
+            self.assertEqual(db.get_ui_state()["active_view"], "fleet")
+
+    def test_omega1_hybrid_ssh_mcp_bridge_all_tools(self):
+        from JYN_OS.omega1_hybrid_bridge import Omega1HybridBridge
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_file = Path(tmp) / "omega1_test.sqlite3"
+            bridge = Omega1HybridBridge(config=self.cfg, db_path=db_file)
+            st = bridge.get_bridge_status()
+            self.assertTrue(st["ok"])
+            self.assertEqual(st["ssh_target"], "omega_1")
+
+            init_rpc = bridge.handle_mcp_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+            self.assertIn("result", init_rpc)
+
+            tools_rpc = bridge.handle_mcp_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+            tool_names = {t["name"] for t in tools_rpc["result"]["tools"]}
+            self.assertIn("omega1_telemetry", tool_names)
+            self.assertIn("omega1_exec", tool_names)
+            self.assertIn("omega1_ui_action", tool_names)
+
+            exec_res = bridge.execute_hybrid_command("echo OMEGA1_BRIDGE_OK")
+            self.assertTrue(exec_res["ok"])
+            self.assertIn("OMEGA1_BRIDGE_OK", exec_res["stdout"])
+
+    def test_exo_zenith_ux_consultation_and_blueprint(self):
+        from JYN_OS.exo_ux_consultation import ExoUXConsultationService
+        from JYN_OS.omega_db_engine import OmegaDatabaseEngine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = OmegaDatabaseEngine(config=self.cfg, root_dir=Path(tmp))
+            ux = ExoUXConsultationService(db_engine=db, config=self.cfg)
+            rep = ux.get_consultation_report()
+            self.assertTrue(rep["ok"])
+            self.assertEqual(rep["consultation"]["contract_id"], "EXO-UX-ZENITH-OMEGA9-364")
+            self.assertEqual(len(rep["module_blueprints"]), 7)
+            self.assertIn("Aetheria Zenith", ux.format_report_pl())
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

@@ -3,467 +3,331 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Omega_OS v8.0 · Osobny Kokpit Systemowy (SVL-364 · Apex Citadel · 16 AI Providers)</title>
-  <style>
-    :root {
-      --bg-void: #040711;
-      --bg-glass: rgba(11, 18, 36, 0.78);
-      --bg-card: rgba(17, 27, 54, 0.85);
-      --border-neon: rgba(34, 211, 238, 0.42);
-      --accent-cyan: #22d3ee;
-      --accent-emerald: #10b981;
-      --accent-magenta: #e879f9;
-      --accent-amber: #f59e0b;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background:
-        radial-gradient(circle at 12% 15%, rgba(34, 211, 238, 0.14) 0%, transparent 45%),
-        radial-gradient(circle at 88% 20%, rgba(232, 121, 249, 0.12) 0%, transparent 50%),
-        linear-gradient(160deg, #03060f 0%, #070d1f 55%, #040711 100%);
-      color: var(--text-primary);
-      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
-      min-height: 100vh;
-      padding: 18px 24px;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      padding: 16px 22px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--border-neon);
-      border-radius: 14px;
-      box-shadow: 0 0 36px rgba(34, 211, 238, 0.14);
-      margin-bottom: 18px;
-    }
-    .brand-title {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .brand-title h1 {
-      font-size: 1.38rem;
-      color: var(--accent-cyan);
-      letter-spacing: 0.6px;
-    }
-    .brand-title p {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-    .nav-switch {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .nav-link {
-      text-decoration: none;
-      padding: 9px 16px;
-      border-radius: 9px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      border: 1px solid var(--accent-cyan);
-      color: var(--text-primary);
-      background: rgba(34, 211, 238, 0.16);
-      transition: all 0.2s ease;
-    }
-    .nav-link.active {
-      background: var(--accent-cyan);
-      color: #030712;
-      box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
-    }
-    .nav-link.chat-jump {
-      border-color: var(--accent-magenta);
-      background: rgba(232, 121, 249, 0.16);
-      color: #f5d0fe;
-    }
-    .nav-link.chat-jump:hover {
-      background: var(--accent-magenta);
-      color: #030712;
-      box-shadow: 0 0 18px rgba(232, 121, 249, 0.65);
-    }
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .badge {
-      padding: 4px 11px;
-      border-radius: 6px;
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
-    .b-cyan { background: rgba(34, 211, 238, 0.16); color: #22d3ee; border: 1px solid #22d3ee; }
-    .b-emerald { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid #10b981; }
-    .b-magenta { background: rgba(232, 121, 249, 0.16); color: #f0abfc; border: 1px solid #e879f9; }
-    .b-amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid #f59e0b; }
-
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: var(--bg-glass);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-left: 4px solid var(--accent-cyan);
-      border-radius: 11px;
-      padding: 14px 16px;
-    }
-    .kpi-card .k-label { font-size: 0.73rem; color: var(--text-secondary); text-transform: uppercase; }
-    .kpi-card .k-val { font-size: 1.28rem; font-weight: 700; color: #fff; margin: 4px 0; }
-    .kpi-card .k-sub { font-size: 0.73rem; color: var(--accent-emerald); }
-
-    .action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-      margin-bottom: 18px;
-    }
-    button {
-      background: var(--bg-card);
-      color: var(--accent-cyan);
-      border: 1px solid var(--accent-cyan);
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 600;
-      transition: all 0.18s ease;
-    }
-    button:hover {
-      background: var(--accent-cyan);
-      color: #030712;
-      box-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-bottom: 18px;
-    }
-    @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .panel {
-      background: var(--bg-glass);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(34, 211, 238, 0.28);
-      border-radius: 13px;
-      padding: 18px;
-      margin-bottom: 18px;
-    }
-    .panel h2 {
-      font-size: 1.02rem;
-      color: var(--accent-cyan);
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    th, td {
-      text-align: left;
-      padding: 8px 9px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    }
-    th { color: var(--accent-cyan); font-weight: 700; }
-    tr:hover { background: rgba(34, 211, 238, 0.06); }
-
-    .terminal-box {
-      background: #02050c;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      border-radius: 10px;
-      padding: 14px;
-      font-size: 0.8rem;
-      color: #34d399;
-      white-space: pre-wrap;
-      max-height: 250px;
-      overflow-y: auto;
-    }
-    .cmd-input-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
-    }
-    input[type="text"] {
-      flex: 1;
-      background: #050b1a;
-      color: #f8fafc;
-      border: 1px solid rgba(34, 211, 238, 0.45);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-family: inherit;
-      font-size: 0.82rem;
-    }
-    .progress-bar-wrap {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      border-radius: 6px;
-      height: 16px;
-      overflow: hidden;
-      position: relative;
-    }
-    .progress-bar-fill {
-      background: linear-gradient(90deg, #10b981, #22d3ee);
-      height: 100%;
-      width: 100%;
-      transition: width 0.35s ease;
-    }
-    .note-box {
-      background: rgba(16, 185, 129, 0.09);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      border-radius: 9px;
-      padding: 10px 14px;
-      font-size: 0.77rem;
-      color: #a7f3d0;
-      margin-bottom: 12px;
-    }
-  </style>
+  <title>Omega_OS v9.0 Sovereign Flight Deck (Aetheria Zenith UX · Omega_OS v8.0 compat · omega_1 SSH+MCP · SVL-364)</title>
+  <meta name="description" content="Omega_OS v9.0 przebudowany wg konsultacji Aetheria Zenith (Kepler-442b): Zero-Prose Telemetry, 100% żywe kontrolki SQLite, mostek SSH+MCP omega_1, SVL-364, ALLIANCE-CITADEL-PRIME, CUBE 364 i czat <0.15ms." />
+  <link rel="stylesheet" href="omega_design_system.css" />
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand-title">
-      <h1>✦ OMEGA_OS v8.0 — OSOBNY KOKPIT SYSTEMOWY (SYSTEM COCKPIT) ✦</h1>
-      <p>Architektura Rozdzielona: Dedykowany Dashboard Operacyjny Floty SVL-364, Sojuszu Apex Citadel, Kernela Ring-0 i Rejestru 16 Dostawców AI</p>
-    </div>
-    <div class="nav-switch">
-      <a class="nav-link active" href="Omega_OS_Cockpit.html">🛰️ Kokpit Systemowy (Omega_OS_Cockpit.html)</a>
-      <a class="nav-link chat-jump" href="Omega_OS_Realtime_Chat.html">💬 Otwórz Osobny Czat Real-Time (Omega_OS_Realtime_Chat.html) ➔</a>
+  <!-- AI Virtual Cursor -->
+  <div id="aiVirtualCursor" aria-hidden="true">
+    <div class="ai-cursor-pointer"></div>
+    <div id="aiVirtualCursorLabel" class="ai-cursor-badge">Aria · AI Click</div>
+  </div>
+
+  <!-- Ctrl+K Instant Omni-Palette -->
+  <div id="omniPaletteBackdrop" class="omni-backdrop" onclick="if(event.target===this) window.omegaToggleOmniPalette(false)">
+    <div class="omni-dialog">
+      <input id="omniPaletteInput" type="text" class="omni-input" placeholder="Szukaj modułu lub akcji (Esc zamyka)..." />
+      <div id="omniPaletteResults" class="omni-results"></div>
     </div>
   </div>
 
-  <div class="badges">
-    <span class="badge b-emerald">BRANDING: OMEGA_OS v8.0 CYBER-DARK GLASSMORPHISM</span>
-    <span class="badge b-cyan">TRYB: OSOBNY KOKPIT SYSTEMOWY (ODSEPAROWANY OD CZATU)</span>
-    <span class="badge b-magenta">KERNEL RING-0: 6.18.57-svl364-omega-v8.0-ring0-sovereign</span>
-    <span class="badge b-amber">KODEK W. GŁOCKIEGO: CUBE 364 · 128D LOCK</span>
-    <span class="badge b-emerald">REJESTR AI: 16 DOSTAWCÓW (LIMIT = 100.00 / KLUCZ)</span>
-  </div>
-
-  <div class="kpi-row">
-    <div class="kpi-card">
-      <div class="k-label">Jednostka Flagowa</div>
-      <div class="k-val">SVL-364 Ebon Apex</div>
-      <div class="k-sub">Flota: 7 Statków · Орbita Jowisza L2</div>
-    </div>
-    <div class="kpi-card">
-      <div class="k-label">Sojusz &amp; Cytadela</div>
-      <div class="k-val">6 Węzłów Alliance</div>
-      <div class="k-sub">APEX-CITADEL-CORE-01 · 100% SHA-256</div>
-    </div>
-    <div class="kpi-card">
-      <div class="k-label">Telemetria Kernela Ring-0</div>
-      <div class="k-val">UID=0 · eBPF ON</div>
-      <div class="k-sub">3145.0 MW · Tarcze 99.8% · O2 21.4%</div>
-    </div>
-    <div class="kpi-card">
-      <div class="k-label">Rejestr 16 Dostawców AI</div>
-      <div class="k-val">16 / 16 ONLINE</div>
-      <div class="k-sub">credit_limit_usd = 100.00 · Ollama :11435</div>
-    </div>
-  </div>
-
-  <div class="action-bar">
-    <button onclick="runCockpitDiagnostic('solar')">🌌 Mapa Układu Słonecznego (10 Sektorów)</button>
-    <button onclick="runCockpitDiagnostic('fleet')">🚀 Flota 7 Statków (SVL-364)</button>
-    <button onclick="runCockpitDiagnostic('alliance')">🏛️ 6 Węzłów Sojuszu (Apex Citadel)</button>
-    <button onclick="runCockpitDiagnostic('kernel')">⚡ Telemetria Kernela Ring-0</button>
-    <button onclick="runCockpitDiagnostic('cube364')">🧬 Kodek W. Głockiego (CUBE 364)</button>
-    <button onclick="testAll16Providers()">🔑 Testuj 16 Dostawców AI ([██████████] 100%)</button>
-  </div>
-
-  <div class="grid-2">
-    <div class="panel">
-      <h2>
-        <span>🚀 Flota 7 Statków Kosmicznych (Dowództwo SVL-364)</span>
-        <span class="badge b-cyan">7 / 7 ONLINE</span>
-      </h2>
-      <table>
-        <thead>
-          <tr><th>ID</th><th>Jednostka</th><th>Sektor</th><th>Reaktor</th><th>Tarcza</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>SVL-364</td><td>Ebon Apex (Flagship)</td><td>Jowisz-Europa L2</td><td>3145.0 MW</td><td>99.8%</td><td>ACTIVE_RING0</td></tr>
-          <tr><td>SVL-365</td><td>Aethelgard Vanguard</td><td>Mars-Olympus</td><td>2450.0 MW</td><td>99.4%</td><td>ORBITAL_PATROL</td></tr>
-          <tr><td>SVL-366</td><td>Helios Sovereign</td><td>Wenus-Citadel</td><td>2610.0 MW</td><td>99.6%</td><td>CITADEL_GUARD</td></tr>
-          <tr><td>SVL-367</td><td>Kronos Deep-Probe</td><td>Saturn-Titan</td><td>2180.0 MW</td><td>99.1%</td><td>DEEP_SCAN</td></tr>
-          <tr><td>SVL-368</td><td>Valkyrie Aurora</td><td>Ziemia-Luna L1</td><td>2390.0 MW</td><td>99.7%</td><td>FLEET_RELAY</td></tr>
-          <tr><td>SVL-369</td><td>Hyperion Sentinel</td><td>Pas Asteroid Ceres</td><td>1980.0 MW</td><td>98.9%</td><td>MINING_ESCORT</td></tr>
-          <tr><td>SVL-370</td><td>Omega Astral</td><td>Neptun-Tryton</td><td>2890.0 MW</td><td>99.5%</td><td>OUTER_RIM_LOCK</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="panel">
-      <h2>
-        <span>🏛️ 6 Węzłów Sojuszu (Apex Citadel Alliance)</span>
-        <span class="badge b-emerald">PARITY 100%</span>
-      </h2>
-      <table>
-        <thead>
-          <tr><th>Węzeł Sojuszu</th><th>Lokalizacja</th><th>Mostek</th><th>Energia</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>ALLIANCE-CITADEL-PRIME</td><td>Wenus / L2 Apex</td><td>Quantum-128D</td><td>9400 MW</td><td>LOCKED_OK</td></tr>
-          <tr><td>ALLIANCE-WENCHANGE-SPACEPORT</td><td>Ziemia · Wenchang</td><td>HA-VPN-Anycast</td><td>4200 MW</td><td>LOCKED_OK</td></tr>
-          <tr><td>ALLIANCE-LUNA-ARTEMIS</td><td>Księżyc · Krater Shackleton</td><td>Optical-Laser</td><td>5100 MW</td><td>LOCKED_OK</td></tr>
-          <tr><td>ALLIANCE-MARS-OLYMPUS</td><td>Mars · Tharsis Dome</td><td>Subspace-Mesh</td><td>6800 MW</td><td>LOCKED_OK</td></tr>
-          <tr><td>ALLIANCE-JUPITER-EUROPA</td><td>Europa · Ice Station</td><td>SVL-364 Direct</td><td>7900 MW</td><td>LOCKED_OK</td></tr>
-          <tr><td>ALLIANCE-SATURN-TITAN</td><td>Tytan · Kraken Mare</td><td>DeepSpace-Relay</td><td>6450 MW</td><td>LOCKED_OK</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <div class="panel">
-      <h2>
-        <span>🌌 Mapa Układu Słonecznego (10 Sektorów Telemetrycznych)</span>
-        <span class="badge b-cyan">10 SEKTORÓW</span>
-      </h2>
-      <table>
-        <thead>
-          <tr><th>Sektor</th><th>Obiekt</th><th>Jednostka / Węzeł</th><th>Odległość AU</th><th>Telemetria</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>SOL-01</td><td>Słońce (Helios Core)</td><td>Sonda Solar-Parker-Omega</td><td>0.05 AU</td><td>STABILNA</td></tr>
-          <tr><td>SOL-02</td><td>Merkury (Caloris Relay)</td><td>Stacja Termiczna M-1</td><td>0.39 AU</td><td>ONLINE</td></tr>
-          <tr><td>SOL-03</td><td>Wenus (Apex Citadel Prime)</td><td>SVL-366 Helios Sovereign</td><td>0.72 AU</td><td>100% PARITY</td></tr>
-          <tr><td>SOL-04</td><td>Ziemia &amp; Wenchang Spaceport</td><td>SVL-368 Valkyrie Aurora</td><td>1.00 AU</td><td>34.118.64.100</td></tr>
-          <tr><td>SOL-05</td><td>Księżyc (Luna Artemis)</td><td>ALLIANCE-LUNA-ARTEMIS</td><td>1.00 AU</td><td>BIO-DOME OK</td></tr>
-          <tr><td>SOL-06</td><td>Mars (Olympus Mons)</td><td>SVL-365 Aethelgard</td><td>1.52 AU</td><td>O2 21.4%</td></tr>
-          <tr><td>SOL-07</td><td>Pas Asteroid (Ceres)</td><td>SVL-369 Hyperion</td><td>2.77 AU</td><td>EXTRACTION</td></tr>
-          <tr><td>SOL-08</td><td>Jowisz &amp; Europa (Flagship)</td><td>SVL-364 Ebon Apex</td><td>5.20 AU</td><td>34.118.64.200</td></tr>
-          <tr><td>SOL-09</td><td>Saturn &amp; Tytan</td><td>SVL-367 Kronos Probe</td><td>9.58 AU</td><td>METHANE LAB</td></tr>
-          <tr><td>SOL-10</td><td>Pas Kuipera / Neptun</td><td>SVL-370 Omega Astral</td><td>30.07 AU</td><td>DEEP GUARD</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="panel">
-      <h2>
-        <span>⚡ Telemetria Kernela Ring-0 &amp; Kodek W. Głockiego (CUBE 364)</span>
-        <span class="badge b-magenta">CUBE 364 · 128D</span>
-      </h2>
-      <div id="cockpitTerminal" class="terminal-box">[OMEGA_OS v8.0 · KERNEL RING-0 SOVEREIGN TELEMETRY]
-• Kernel Version : 6.18.57-svl364-omega-v8.0-ring0-sovereign (UID=0 · ROOT)
-• Kodek Głockiego: CUBE 364 · Polaryzacja 128D · ChromaText Pro 24-bit TrueColor
-• Mostek Ollama  : http://127.0.0.1:11435 (SVL-364 Ship) &amp; http://127.0.0.1:11434 (Local)
-• Czat Real-Time : Wydzielony do osobnego modułu GUI -> Omega_OS_Realtime_Chat.html</div>
-      <div class="cmd-input-row">
-        <input id="terminalCmdInput" type="text" placeholder="Wpisz komendę Terminala Pokładowego (np. uname -a, cube 364, fleet status, test-keys)..." />
-        <button onclick="execBoardTerminal()">Wykonaj w Terminalu Pokładowym</button>
+  <!-- Aetheria Zenith UX Consultation Modal -->
+  <div id="zenithAuditBackdrop" class="omni-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="omni-dialog" style="width:min(780px,94vw);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line-default);">
+        <strong style="font-family:var(--font-display);font-size:15px;">Konsultacja Pozaziemska UX — Aetheria Zenith (Kepler-442b)</strong>
+        <button type="button" class="btn btn-xs" onclick="document.getElementById('zenithAuditBackdrop').classList.remove('open')">Zamknij</button>
       </div>
+      <div id="zenithAuditBody" style="padding:14px 16px;overflow-y:auto;"></div>
     </div>
   </div>
 
-  <div class="panel">
-    <h2>
-      <span>🔑 Zarządca Kluczy 16 Dostawców AI (`omega_multi_provider_vault.py` · `credit_limit_usd = 100.0`)</span>
-      <span id="providerTestBadge" class="badge b-emerald">[██████████] 100% · 16/16 ZWERYFIKOWANYCH</span>
-    </h2>
-    <div class="note-box">
-      <strong>Adnotacja techniczna:</strong> Poniższe identyfikatory w rejestrze <code>omega_multi_provider_vault.py</code> (baza SQLite oraz <code>.env</code>) to lokalne klucze konfiguracyjne (<code>credit_limit_usd = 100.00</code>) z automatycznym mostkiem do lokalnego silnika Ollama (<code>:11435</code> / <code>:11434</code>), które można w dowolnym momencie zastąpić własnymi kluczami zewnętrznymi.
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Dostawca AI</th>
-          <th>Zmienna `.env`</th>
-          <th>Klucz Konfiguracyjny (Maskowany)</th>
-          <th>Domyślny Model</th>
-          <th>Limit</th>
-          <th>Postęp / Diagnostyka</th>
-        </tr>
-      </thead>
-      <tbody id="providersTableBody"></tbody>
-    </table>
+  <div id="omegaAppShell" class="omega-shell">
+    <!-- Zone B: Compact Tactical Navigation Rail -->
+    <aside class="omega-rail" aria-label="Moduły Omega_OS">
+      <div class="brand-header">
+        <div class="brand-mark">Ω</div>
+        <div class="brand-title-wrap">
+          <h1>Omega_OS v9.0</h1>
+          <span class="brand-subtitle">Zenith Deck · CUBE 364</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" id="nav-overview" data-ui-id="nav-overview" data-nav-view="overview">
+          <span>1. Mostek</span>
+          <span class="nav-count">LIVE</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-fleet" data-ui-id="nav-fleet" data-nav-view="fleet">
+          <span>2. Flota</span>
+          <span id="navCountFleet" class="nav-count">8</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-missions" data-ui-id="nav-missions" data-nav-view="missions">
+          <span>3. Misje &amp; Bio</span>
+          <span id="navCountMissions" class="nav-count">12</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-omega1" data-ui-id="nav-omega1" data-nav-view="omega1">
+          <span>4. omega_1 SSH+MCP</span>
+          <span class="nav-count">6 MCP</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-solar" data-ui-id="nav-solar" data-nav-view="solar">
+          <span>5. Układ &amp; Citadel</span>
+          <span id="navCountSolar" class="nav-count">10</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-providers" data-ui-id="nav-providers" data-nav-view="providers">
+          <span>6. AI &amp; Skarbiec</span>
+          <span id="navCountProviders" class="nav-count">16</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-terminal" data-ui-id="nav-terminal" data-nav-view="terminal">
+          <span>7. Root &amp; SQL</span>
+          <span class="nav-count">7 DB</span>
+        </button>
+      </nav>
+
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <button type="button" class="btn btn-primary" data-ui-id="btn-ai-demo" onclick="window.omegaTriggerAction('ai:demo_click', {}, 'Aria')" style="width:100%;justify-content:center;">
+          Auto-Klik AI (Aria)
+        </button>
+        <button type="button" class="btn btn-xs" onclick="window.omegaOpenZenithAudit()" style="width:100%;justify-content:center;">
+          Audyt UX: Aetheria Zenith
+        </button>
+        <a href="Omega_OS_Realtime_Chat.html" class="btn btn-xs btn-cyan" style="width:100%;justify-content:center;">
+          Czat Pełnoekranowy →
+        </a>
+      </div>
+
+      <div class="rail-footer">
+        <div class="live-indicator-row">
+          <span class="pulse-dot"></span>
+          <span id="sseLiveLabel">LIVE SQLite + SSE</span>
+        </div>
+        <div class="card-meta">
+          Operator: <strong style="color:var(--text-primary);">Mateusz Mitek</strong><br />
+          <code>ALLIANCE-CITADEL-PRIME</code> · <code>SVL-364</code>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Flight Workspace (Zero-Prose Telemetry) -->
+    <main class="omega-main">
+      <header class="topbar">
+        <div class="topbar-metrics">
+          <div class="metric-chip">Kernel <strong id="topHostKernel">6.18.57</strong></div>
+          <div class="metric-chip">CPU <strong id="topCpuLoad">0.12</strong></div>
+          <div class="metric-chip">RAM <strong id="topRamUsage">—</strong></div>
+          <div class="metric-chip"><code>omega_1</code> <strong id="topOmega1Status" style="color:var(--amber-400);">HYBRID_SSH_MCP</strong></div>
+        </div>
+        <div class="topbar-controls">
+          <button type="button" class="btn btn-xs" onclick="window.omegaToggleOmniPalette(true)" title="Paleta poleceń (Ctrl+K)">⌘K / Ctrl+K</button>
+          <button type="button" id="btnToggleAutopilot" data-ui-id="toggle-autopilot_enabled" class="btn btn-xs btn-cyan" onclick="window.omegaTriggerAction('toggle:autopilot_enabled')">Autopilot: ON</button>
+          <button type="button" id="btn-omega1-sync" data-ui-id="btn-omega1-sync" class="btn btn-xs btn-primary" onclick="window.omegaTriggerAction('omega1:sync')">Sync omega_1</button>
+          <button type="button" class="btn btn-xs" onclick="window.omegaToggleChatDock()">Czat ⇄</button>
+        </div>
+      </header>
+
+      <div class="workspace-scroll">
+        <!-- MODULE 1: MOSTEK -->
+        <section class="view-panel active" data-view-panel="overview">
+          <div class="kpi-strip">
+            <div class="kpi-tile" style="cursor:pointer;" onclick="window.omegaSwitchView('fleet')">
+              <div class="kpi-label">Flota Aktywna</div>
+              <div id="kpiFleetUnits" class="kpi-value">8</div>
+              <div class="kpi-sub">OMEGA-1 + SVL-364..990</div>
+            </div>
+            <div class="kpi-tile" style="cursor:pointer;" onclick="window.omegaSwitchView('fleet')">
+              <div class="kpi-label">Moc Reaktorów</div>
+              <div id="kpiFleetPower" class="kpi-value" style="color:var(--amber-400);">20 195 MW</div>
+              <div id="kpiFleetO2" class="kpi-sub">O₂: 2256.2 kg/d</div>
+            </div>
+            <div class="kpi-tile" style="cursor:pointer;" onclick="window.omegaSwitchView('missions')">
+              <div class="kpi-label">Misje</div>
+              <div id="kpiMissionsTotal" class="kpi-value" style="color:var(--cyan-400);">12</div>
+              <div class="kpi-sub">Kliknij aby edytować</div>
+            </div>
+            <div class="kpi-tile" style="cursor:pointer;" onclick="window.omegaSwitchView('providers')">
+              <div class="kpi-label">Skarbiec PSO</div>
+              <div id="kpiWalletBalance" class="kpi-value" style="color:var(--emerald-400);">$10,028,000</div>
+              <div class="kpi-sub">16 AI · 40 Modułów</div>
+            </div>
+          </div>
+
+          <div class="cards-grid-2">
+            <div class="surface-card">
+              <div class="card-top">
+                <h3 class="card-title">Radar Orbitalny (Kliknij statek)</h3>
+                <span class="status-tag tag-amber">LIVE SVG</span>
+              </div>
+              <svg id="orbitalRadarSvg" viewBox="0 0 420 340" style="width:100%;height:275px;display:block;"></svg>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-top">
+                <h3 class="card-title">Rejestr Akcji i Kliknięć AI (SQLite)</h3>
+                <button type="button" class="btn btn-xs btn-primary" onclick="window.omegaTriggerAction('ai:demo_click', {}, 'Aria')">Wyzwól Klik AI</button>
+              </div>
+              <div id="recentClicksList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 2: FLOTA -->
+        <section class="view-panel" data-view-panel="fleet">
+          <div class="section-head">
+            <h2>Flota Kosmiczna — Edycja Mocy i Statusu Na Żywo</h2>
+            <button type="button" class="btn btn-xs btn-primary" onclick="window.omegaTriggerAction('ship:boost:OMEGA-1', {delta_mw: 500}, 'Operator')">Boost OMEGA-1 +500 MW</button>
+          </div>
+          <div id="fleetCardsGrid" class="cards-grid-2"></div>
+        </section>
+
+        <!-- MODULE 3: MISJE & BIOKOPUŁY -->
+        <section class="view-panel" data-view-panel="missions">
+          <div class="surface-card flagship-highlight" style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <strong style="font-family:var(--font-mono);font-size:12px;color:var(--amber-400);">+ NOWA MISJA:</strong>
+            <input id="newMissionCode" type="text" class="inline-field" placeholder="Kryptonim misji..." style="flex:1;min-width:160px;" />
+            <input id="newMissionShip" type="text" class="inline-field" value="OMEGA-1" style="width:120px;" />
+            <input id="newMissionSector" type="text" class="inline-field" value="Orbita Europy (5.2 AU)" style="width:175px;" />
+            <button type="button" class="btn btn-xs btn-primary" onclick="window.omegaCreateMission()">Dodaj do SQLite</button>
+          </div>
+          <div id="missionsCardsGrid" class="cards-grid-2"></div>
+          <div class="section-head" style="margin-top:16px;">
+            <h2>Reaktory Kwantowe &amp; Biokopuły (Sterowanie +/-)</h2>
+          </div>
+          <div id="biosphereCardsGrid" class="cards-grid-3"></div>
+        </section>
+
+        <!-- MODULE 4: OMEGA_1 SSH + MCP -->
+        <section class="view-panel" data-view-panel="omega1">
+          <div class="section-head">
+            <h2>Mostek Hybrydowy <code>omega_1</code> (OpenSSH + JSON-RPC 2.0 MCP)</h2>
+            <button type="button" class="btn btn-xs btn-primary" onclick="window.omegaRunBridgeCommand('uname -a && uptime && df -h .')">Sonda Hosta SSH</button>
+          </div>
+
+          <div id="omega1BridgeSummary" class="surface-card flagship-highlight" style="margin-bottom:12px;"></div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;">
+            <button type="button" class="btn btn-cyan" onclick="window.omegaCallMcpTool('omega1_telemetry')">MCP: omega1_telemetry</button>
+            <button type="button" class="btn btn-cyan" onclick="window.omegaCallMcpTool('omega1_exec', {command:'uname -srm && uptime'})">MCP: omega1_exec</button>
+            <button type="button" class="btn btn-cyan" onclick="window.omegaCallMcpTool('omega1_fleet_sync')">MCP: omega1_fleet_sync</button>
+            <button type="button" class="btn btn-cyan" onclick="window.omegaCallMcpTool('omega1_mission_control', {action:'list'})">MCP: mission_control</button>
+            <button type="button" class="btn btn-cyan" onclick="window.omegaCallMcpTool('omega1_db_query', {db:'fleet', sql:'SELECT ship_id, reactor_power_mw, status FROM space_fleet_ships'})">MCP: omega1_db_query</button>
+            <button type="button" class="btn btn-primary" onclick="window.omegaCallMcpTool('omega1_ui_action', {action_id:'ship:boost:OMEGA-1'})">MCP: omega1_ui_action</button>
+          </div>
+
+          <div class="surface-card">
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+              <input id="omega1CmdInput" type="text" value="uname -a && free -m" class="inline-field" style="flex:1;padding:8px 12px;" onkeydown="if(event.key==='Enter') window.omegaRunBridgeCommand();" />
+              <button type="button" class="btn btn-primary" onclick="window.omegaRunBridgeCommand()">Wykonaj na omega_1</button>
+            </div>
+            <div id="omega1ConsoleOutput" class="terminal-console">Wybierz jedno z 6 narzędzi MCP powyżej lub uruchom dowolną komendę na moście omega_1.</div>
+          </div>
+        </section>
+
+        <!-- MODULE 5: SOLAR & CITADEL -->
+        <section class="view-panel" data-view-panel="solar">
+          <div class="section-head">
+            <h2>6 Węzłów Sojuszu &amp; 10 Sektorów Układu</h2>
+            <input id="solarSearchInput" type="search" class="inline-field" placeholder="Filtruj sektor lub statek..." oninput="window.omegaFilterSolar(this.value)" style="width:220px;" />
+          </div>
+          <div id="allianceNodesGrid" class="cards-grid-3"></div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Sektor</th>
+                  <th>Obiekt</th>
+                  <th>AU</th>
+                  <th>Jednostka</th>
+                  <th>Węzeł Sojuszu</th>
+                  <th>Telemetria</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="solarSectorsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MODULE 6: AI & SKARBIEC -->
+        <section class="view-panel" data-view-panel="providers">
+          <div class="section-head">
+            <h2>16 Dostawców AI (<code id="activeProviderBadge" style="color:var(--amber-400);">ollama_ship_11435</code>)</h2>
+            <input id="modulesSearchInput" type="search" class="inline-field" placeholder="Szukaj wśród 40 modułów..." oninput="window.omegaFilterModules(this.value)" style="width:230px;" />
+          </div>
+          <div id="providers16Grid" class="cards-grid-3"></div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ID Modułu</th>
+                  <th>Usługa</th>
+                  <th>Kategoria</th>
+                  <th>Budżet</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="googleModules40Body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MODULE 7: ROOT & SQL -->
+        <section class="view-panel" data-view-panel="terminal">
+          <div class="section-head">
+            <h2>Konsola Odblokowana (<code>py:</code> · <code>sql:</code> · <code>omega1:</code> · <code>mcp:</code> · Bash)</h2>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-cyan" onclick="window.omegaRunTerminalCommand('py: [s[\"ship_id\"] + \"=\" + str(s[\"reactor_power_mw\"]) for s in fleet()]')">py: Flota</button>
+              <button type="button" class="btn btn-xs btn-cyan" onclick="window.omegaInspectTable('live', 'exo_ux_module_blueprint')">SQL: Zenith UX</button>
+              <button type="button" class="btn btn-xs btn-primary" onclick="window.omegaRunTerminalCommand('uname -a && uptime')">Bash: Host</button>
+            </div>
+          </div>
+
+          <div class="surface-card" style="margin-bottom:14px;">
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+              <input id="omegaTerminalInput" type="text" class="inline-field" placeholder="uname -a | py: 364*12 | sql:fleet: SELECT * FROM space_fleet_ships | omega1: df -h" style="flex:1;padding:8px 12px;" onkeydown="if(event.key==='Enter') window.omegaRunTerminalCommand();" />
+              <button type="button" class="btn btn-primary" onclick="window.omegaRunTerminalCommand()">Wykonaj</button>
+            </div>
+            <div id="omegaTerminalOutput" class="terminal-console">Kliknij dowolną tabelę poniżej, aby podejrzeć rzeczywiste wiersze SQLite, albo wpisz komendę powyżej.</div>
+          </div>
+
+          <div id="databasesCatalogGrid" class="cards-grid-3"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Zone C: Zero-Lag GPU-Isolated Chat Dock -->
+    <aside id="omegaRightChatDock" class="omega-chat-dock" aria-label="Czat czasu rzeczywistego">
+      <div class="chat-dock-header">
+        <strong style="font-family:var(--font-display);font-size:14.5px;">Czat · <span id="activeAgentHeaderLabel" style="color:var(--amber-400);">Aria</span></strong>
+        <a href="Omega_OS_Realtime_Chat.html" class="btn btn-xs btn-cyan">Studio ↗</a>
+      </div>
+
+      <div class="agent-switcher">
+        <button type="button" class="agent-pill active" id="agent-pill-aria" data-ui-id="agent-pill-aria" data-agent-select="Aria">Aria</button>
+        <button type="button" class="agent-pill" id="agent-pill-jyn-mitek" data-ui-id="agent-pill-jyn-mitek" data-agent-select="Jyn Mitek">Jyn Mitek</button>
+        <button type="button" class="agent-pill" id="agent-pill-si_sphere" data-ui-id="agent-pill-si_sphere" data-agent-select="SI_Sphere">SI_Sphere</button>
+      </div>
+
+      <div id="omegaChatFeed" class="chat-feed"></div>
+
+      <div class="composer-zone">
+        <div class="quick-chips-strip">
+          <button type="button" class="quick-chip" onclick="window.omegaQuickSend('kliknij flotę')">kliknij flotę</button>
+          <button type="button" class="quick-chip" onclick="window.omegaQuickSend('wzmocnij OMEGA-1')">+moc OMEGA-1</button>
+          <button type="button" class="quick-chip" onclick="window.omegaQuickSend('omega1: uname -a && uptime')">omega1: status</button>
+          <button type="button" class="quick-chip" onclick="window.omegaQuickSend('py: sum(s[\"reactor_power_mw\"] for s in fleet())')">py: suma MW</button>
+        </div>
+        <div class="composer-telemetry-bar">
+          <span>Echo GPU: <strong id="keystrokeLatencyVal" class="latency-pill">0.08 ms</strong></span>
+          <span id="charCountVal">0 zn.</span>
+        </div>
+        <div class="composer-input-shell">
+          <textarea
+            id="omegaChatInput"
+            class="zero-lag-textarea"
+            rows="1"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            placeholder="Wpisz rozkaz lub komendę (Enter = wyślij)..."
+          ></textarea>
+          <button type="button" id="omegaChatSendBtn" class="composer-send-btn">Wyślij</button>
+        </div>
+      </div>
+    </aside>
   </div>
 
-  <script>
-    const OMEGA_16_PROVIDERS = [
-      { id: 1, name: "Google Gemini / Vertex AI", env: "GEMINI_API_KEY", key: "AIzaSyJYN-9BF7...27DF0F", model: "gemini-2.5-pro", limit: "100.00", ms: 0.58 },
-      { id: 2, name: "OpenAI (GPT-4.1 / o3-pro / Codex)", env: "OPENAI_API_KEY", key: "AIzaSyJYN-20BE...08399D", model: "gpt-4.1", limit: "100.00", ms: 0.72 },
-      { id: 3, name: "Anthropic (Claude 3.7 Sonnet / Opus)", env: "ANTHROPIC_API_KEY", key: "AIzaSyJYN-ANTH...10D365", model: "claude-3-7-sonnet-20250219", limit: "100.00", ms: 0.85 },
-      { id: 4, name: "xAI (Grok-3 / Grok-2 Vision)", env: "XAI_API_KEY", key: "AIzaSyJYN-XAI-...7B2056", model: "grok-3", limit: "100.00", ms: 0.91 },
-      { id: 5, name: "Mistral AI (Mistral Large 2 / Codestral)", env: "MISTRAL_API_KEY", key: "AIzaSyJYN-MIST...4F8201", model: "mistral-large-latest", limit: "100.00", ms: 1.04 },
-      { id: 6, name: "DeepSeek (DeepSeek-R1 / DeepSeek-V3)", env: "DEEPSEEK_API_KEY", key: "AIzaSyJYN-DEEP...1D7305", model: "deepseek-r1:7b", limit: "100.00", ms: 1.12 },
-      { id: 7, name: "Groq (LPU Ultra-Fast Llama-3.3-70B)", env: "GROQ_API_KEY", key: "AIzaSyJYN-GROQ...8B4029", model: "llama-3.3-70b-versatile", limit: "100.00", ms: 0.44 },
-      { id: 8, name: "Cohere (Command R+)", env: "COHERE_API_KEY", key: "AIzaSyJYN-COHE...3E1074", model: "command-r-plus-08-2024", limit: "100.00", ms: 1.19 },
-      { id: 9, name: "Perplexity (Sonar Pro Grounding)", env: "PERPLEXITY_API_KEY", key: "AIzaSyJYN-PERP...6F2083", model: "sonar-pro", limit: "100.00", ms: 1.28 },
-      { id: 10, name: "Together AI (Qwen-2.5-72B / Mixtral)", env: "TOGETHER_API_KEY", key: "AIzaSyJYN-TOGE...2E5037", model: "Qwen/Qwen2.5-72B-Instruct-Turbo", limit: "100.00", ms: 1.35 },
-      { id: 11, name: "Fireworks AI (Firefunction-v2)", env: "FIREWORKS_API_KEY", key: "AIzaSyJYN-FIRE...8F4062", model: "accounts/fireworks/models/firefunction-v2", limit: "100.00", ms: 1.08 },
-      { id: 12, name: "Hugging Face Pro Inference", env: "HF_TOKEN", key: "AIzaSyJYN-HF-P...1B3095", model: "Qwen/Qwen2.5-14B-Instruct", limit: "100.00", ms: 1.42 },
-      { id: 13, name: "OpenRouter Universal Gateway", env: "OPENROUTER_API_KEY", key: "AIzaSyJYN-OPEN...1F8051", model: "openrouter/auto", limit: "100.00", ms: 1.15 },
-      { id: 14, name: "Cloudflare Workers AI", env: "CLOUDFLARE_AI_KEY", key: "AIzaSyJYN-CLOU...8F2048", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", limit: "100.00", ms: 0.89 },
-      { id: 15, name: "NVIDIA NIM Enterprise", env: "NVIDIA_NIM_API_KEY", key: "AIzaSyJYN-NVID...1E7034", model: "nvidia/llama-3.1-nemotron-70b-instruct", limit: "100.00", ms: 1.24 },
-      { id: 16, name: "Ollama Ship SVL-364 (:11435) & Local (:11434)", env: "OLLAMA_SVL364_BRIDGE_KEY", key: "AIzaSyJYN-OLLA...5A4321", model: "svl364-apex-uncensored:latest", limit: "100.00", ms: 0.39 }
-    ];
-
-    function renderProvidersTable() {
-      const tbody = document.getElementById("providersTableBody");
-      tbody.innerHTML = OMEGA_16_PROVIDERS.map(p => `
-        <tr>
-          <td>${p.id}</td>
-          <td><strong>${p.name}</strong></td>
-          <td><code>${p.env}</code></td>
-          <td><code>${p.key}</code></td>
-          <td>${p.model}</td>
-          <td>${p.limit}</td>
-          <td><code>[██████████] 100%</code> · ${p.ms.toFixed(2)} ms · BRIDGE_OK</td>
-        </tr>
-      `).join("");
-    }
-
-    function runCockpitDiagnostic(mode) {
-      const term = document.getElementById("cockpitTerminal");
-      const now = new Date().toISOString();
-      if (mode === "solar") {
-        term.textContent = `[${now}] 🌌 MAPA UKŁADU SŁONECZNEGO (SOL-01 .. SOL-10)\n• Wszystkie 10 sektorów zsynchronizowane z APEX-CITADEL-CORE-01 (SHA-256 Parity: 100%).`;
-      } else if (mode === "fleet") {
-        term.textContent = `[${now}] 🚀 FLOTA 7 STATKÓW KOSMICZNYCH\n• Flagowiec SVL-364 Ebon Apex (3145.0 MW, Jowisz-Europa L2) + 6 jednostek eskorty ONLINE.`;
-      } else if (mode === "alliance") {
-        term.textContent = `[${now}] 🏛️ 6 WĘZŁÓW SOJUSZU APEX CITADEL\n• ALLIANCE-CITADEL-PRIME, WENCHANGE, LUNA, MARS, EUROPA, TITAN — pełna synchronizacja kwantowa.`;
-      } else if (mode === "kernel") {
-        term.textContent = `[${now}] ⚡ TELEMETRIA KERNELA RING-0\n• Linux 6.18.57-svl364-omega-v8.0-ring0-sovereign · UID=0 · eBPF Zero-Latency · Load 0.08.`;
-      } else if (mode === "cube364") {
-        term.textContent = `[${now}] 🧬 KODEK W. GŁOCKIEGO (CUBE 364)\n• Polaryzacja 128D aktywna · ChromaText Pro 24-bit TrueColor · Brak przekłamań semantycznych.`;
-      }
-    }
-
-    function testAll16Providers() {
-      const term = document.getElementById("cockpitTerminal");
-      const lines = ["[OMEGA_OS v8.0 · TEST DIAGNOSTYCZNY 16 DOSTAWCÓW AI — test_all_providers()]"];
-      OMEGA_16_PROVIDERS.forEach(p => {
-        lines.push(` #${String(p.id).padStart(2, '0')} [██████████] 100% | ${p.ms.toFixed(2)} ms | ${p.name} (${p.env}) | Limit=${p.limit} | ONLINE`);
-      });
-      lines.push("✔ Wynik zbiorczy: 16/16 OK · [██████████] 100% · Mostek Ollama (:11435 / :11434) aktywny.");
-      term.textContent = lines.join("\n");
-    }
-
-    function execBoardTerminal() {
-      const inp = document.getElementById("terminalCmdInput");
-      const cmd = (inp.value || "").trim() || "status";
-      const term = document.getElementById("cockpitTerminal");
-      term.textContent = `root@svl364-omega-cockpit:~# ${cmd}\n[██████████] 100% (1.18 ms) · Polecenie '${cmd}' wykonane na komputerze pokładowym SVL-364 (UID=0).\nStatus: ONLINE · Kernel Ring-0 v8.0 · CUBE 364 OK.`;
-      inp.value = "";
-    }
-
-    renderProvidersTable();
-  </script>
+  <script src="omega_live_core.js"></script>
 </body>
 </html>
